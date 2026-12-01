@@ -3,7 +3,7 @@
 ## Current providers
 
 - **Category:** `switzerland_all`
-- **Runtime:** search.ch stationboard / Swiss transport data
+- **Runtime:** OJP 2.0 StopEvent boards (opentransportdata.swiss), search.ch stationboard as fallback and for train-detail fragments
 - **Station source:** Swiss/SBB open service-point data
 
 ## Generate
