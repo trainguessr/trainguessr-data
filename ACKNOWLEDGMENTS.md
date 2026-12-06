@@ -52,6 +52,7 @@ Trainline and derived UK station data require attribution and ODbL share-alike.
 - Stations: Deutsche Bahn open data via `db-stations`.
 - Physical discovery and regional supplements: GTFS.de/DELFI GTFS feed, with the feed's DELFI e.V. and GTFS.de attribution, plus OpenStreetMap contributors through bounded Overpass captures under ODbL.
 - Live boards: official Deutsche Bahn Timetables API.
+- Operator names on DB boards: agency lists of the GTFS.de/DELFI free feeds, with the DELFI e.V. and GTFS.de attribution.
 - Attribution: Source: Deutsche Bahn AG, CC BY 4.0, including `db-stations` notices.
 - Constraint: use an API subscription and follow published request limits.
 

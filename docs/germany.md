@@ -16,6 +16,11 @@ python3 -m gen.countries germany
 
 Use `--cache` to build from the saved `db-stations` files without downloading.
 
+The same command also builds `cache/germany-db-operators.json`, the operator names for the codes on
+DB boards, from the agency lists of the GTFS.de/DELFI free feeds (`fv_free`, `rv_free`). Only
+agency names that start with the board code are used. Use `--operators-only` to build just this
+file; `--cache` reuses the saved agency lists.
+
 Reviewed board groups and mappings are in `trainguessr-data/overrides/germany-board-groups.json` and `trainguessr-data/overrides/germany-station-mappings.json`.
 
 ## Audit
