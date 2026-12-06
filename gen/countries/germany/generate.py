@@ -8,6 +8,7 @@ from common.config import load_rename_map
 from common.io import ROOT, add_cache_flag
 from countries.germany.decisions import load_board_groups, load_reconciled_stations
 from countries.germany.operators import build_operator_catalogue
+from countries.germany.line_styles import build_line_styles
 from countries.germany.nodes import convert_from_json, load_station_identifiers
 from countries.germany.sources import ensure_station_cache
 
@@ -17,10 +18,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate German DB stations")
     add_cache_flag(parser)
     parser.add_argument("--operators-only", action="store_true",
-                        help="Build only the IRIS operator-code catalogue from DELFI GTFS")
+                        help="Build only the IRIS operator-code catalogue (DELFI GTFS) and db.info line styles")
     args = parser.parse_args(argv)
 
     build_operator_catalogue(use_cache=args.cache)
+    build_line_styles(use_cache=args.cache)
     if args.operators_only:
         return 0
 

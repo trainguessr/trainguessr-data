@@ -4,6 +4,8 @@ import importlib.util
 from pathlib import Path
 import sys
 
+import pytest
+
 
 GEN = Path(__file__).parents[1] / "gen"
 sys.path.insert(0, str(GEN))
@@ -140,6 +142,12 @@ def test_write_nodes_fails_closed_when_complete_vinschgau_has_missing_coordinate
         sta.write_nodes(rows)
 
 
+@pytest.fixture(autouse=True)
+def _no_reviewed_extras(monkeypatch):
+    # Synthetic node sets lack the real reviewed RFI nodes; tests pass extras explicitly.
+    monkeypatch.setattr(sta, "REVIEWED_RFI_NODE_EXTRAS", {})
+
+
 def _node(node_id, name):
     return {"type": "node", "id": node_id, "lat": 1.0, "lon": 2.0,
             "tags": {"name": name}, "category": "test"}
@@ -157,6 +165,31 @@ def test_classification_keeps_only_vinschgau_block_as_sta_nodes():
     assert [(x["id"], p, n["id"]) for x,p,n in mapped] == [
         ("r","rfi",2912), ("a","oebb",8100142)]
     assert unmapped == []
+
+
+def test_reviewed_spelling_variant_maps_by_exact_rfi_id_only():
+    row = {"id":"66000679","name":"Stazione di Magrè - Cortaccia","lat":"","lon":"","ticket_code":"02",
+           "source_name":"Magrè-Cortaccia/Magreid-Kurtatsch"}
+    node = _node(1764381717, "Margreid-Kurtatsch - Magrè-Cortaccia")
+    node["tags"]["viaggiatreno_station_id"] = "S02033"
+    _, mapped, unmapped = sta.classify_rows([row], [node], [])
+    assert [(x["id"], p, n["id"]) for x, p, n in mapped] == [("66000679", "rfi", 1764381717)]
+    assert unmapped == []
+    with pytest.raises(ValueError):
+        sta.classify_rows([row], [_node(1, "Margreid-Kurtatsch - Magrè-Cortaccia")], [])
+
+
+def test_reviewed_extra_sta_ids_need_one_exact_rfi_node_and_must_be_unlisted():
+    node = _node(687, "Bolzano Sud - Bozen Süd")
+    node["tags"]["viaggiatreno_station_id"] = "S02226"
+    others = [_node(n, "x") for n in (2212, 1694)]
+    others[0]["tags"]["viaggiatreno_station_id"] = "S02225"
+    others[1]["tags"]["viaggiatreno_station_id"] = "S02217"
+    extras = {"66002210": ("S02226", "Bolzano Sud - Fiera")}
+    mapped = sta.reviewed_extra_mappings([], [node, *others], extras)
+    assert ("66002210", 687) in [(row["id"], target["id"]) for row, _, target in mapped]
+    with pytest.raises(ValueError, match="now listed"):
+        sta.reviewed_extra_mappings([{"id": "66002210"}], [node, *others], extras)
 
 
 def test_crosswalk_requires_unique_exact_complete_alias_set():

@@ -39,3 +39,25 @@ def test_city_alias_duplicate_vt_or_reused_foreign_id_cannot_prove_mapping():
 def test_existing_foreign_identity_change_requires_review():
     with pytest.raises(ValueError, match="conflicting explicit oebb_station_id"):
         apply_station_identifiers([node(oebb_station_id="8300000")], index_station_identifiers([source()]), "revision")
+
+
+def test_osm_uic_ref_equal_to_the_rows_hafas_id_is_replaced_by_its_uic():
+    # Dobbiaco shape: OSM uic_ref 8300104 is the ÖBB extId; Trainline's UIC is 8302113.
+    nodes = [node(uic_ref="8300229")]
+    apply_station_identifiers(nodes, index_station_identifiers([source()]), "revision")
+    assert nodes[0]["tags"]["uic_ref"] == "8305319"
+    reviewed = [node(uic_ref="8300229", uic_crosswalk_source="rfi-vt+oebb-hafas:x")]
+    apply_station_identifiers(reviewed, index_station_identifiers([source()]), "revision")
+    assert reviewed[0]["tags"]["uic_ref"] == "8300229"
+
+
+def test_reviewed_swapped_trainline_vt_ids_are_corrected_and_replace_old_tags():
+    perca = dict(source(), id="22602", trenitalia_rtvt_id="S02060", uic="8302018", obb_id="8372315", db_id="8372315")
+    bruneck = dict(source(), id="23108", trenitalia_rtvt_id="S02018", uic="8302060", obb_id="8303941", db_id="8303941")
+    index = index_station_identifiers([perca, bruneck])
+    assert index["S02018"]["id"] == "22602" and index["S02060"]["id"] == "23108"
+    nodes = [node("S02018", oebb_station_id="8303941", trainline_station_id="23108")]
+    apply_station_identifiers(nodes, index, "revision")
+    assert nodes[0]["tags"]["oebb_station_id"] == "8372315"
+    with pytest.raises(ValueError, match="review its ViaggiaTreno ID"):
+        index_station_identifiers([dict(perca, trenitalia_rtvt_id="S02018")])

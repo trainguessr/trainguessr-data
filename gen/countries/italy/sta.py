@@ -488,12 +488,59 @@ def _unique_existing_node(row: dict[str, str], nodes: list[dict]) -> dict | None
     return matches[0] if len(matches) == 1 else None
 
 
+# Exact reviewed STA ID -> RFI ViaggiaTreno ID pairs where the names differ only by a
+# spelling variant, so the exact-name match cannot see them. Magrè-Cortaccia: STA
+# writes "Magreid", RFI "Margreid"; Trainline row 19783 (UIC 8302033, S02033) sits
+# within 25 m of STA's coordinates, and REX 1829 on 2026-12-06 calls at both at
+# 23:39/23:40 between matched Egna-Termeno and Salorno (ÖBB and STA alike).
+REVIEWED_RFI_NODE_EXCEPTIONS = {"66000679": "S02033"}
+# SAD R 16719 Lienz -> Merano on 2026-12-06: ÖBB HAFAS and STA publish the same calls in
+# the same order with identical clocks, San Candido to Merano. Each STA ID below is the call
+# at the ÖBB stop that the RFI node already carries (oebb_station_id, or the HAFAS gid
+# U×<UIC> of that ViaggiaTreno station). Names differ only in spelling or language order.
+REVIEWED_RFI_NODE_EXCEPTIONS.update({
+    "66001961": "S02112",  # Villabassa - Braies, ÖBB 8300449 U×8302112, 19:59/20:00
+    "66001922": "S02111",  # Monguelfo - Casies, ÖBB 8300421 U×8302111, 20:06/20:07
+    "66001891": "S02018",  # Perca - Plan de Corones, ÖBB 8372315, 20:20/20:21
+    "66001725": "S02016",  # San Lorenzo, ÖBB 8396239, 20:36/20:37
+    "66002132": "S02059",  # Bolzano Casanova, ÖBB 8303945, 22:10/22:11
+    "66000454": "S02223",  # Terlano - Andriano, ÖBB 8300129 U×8302223, 22:21/22:22
+    "66002294": "S02219",  # Lana - Postal, ÖBB 8300122 U×8302219, 22:33/22:34
+})
+# Exact reviewed STA ID -> ÖBB node ID pairs, proved by one dated train both publish with the
+# same clocks at that stop: Mittewald by S 2 1892 Lienz -> Fortezza (19:48/19:49), St. Jodok
+# by REX 1829 Innsbruck -> Trento (21:30), both 2026-12-06.
+REVIEWED_OEBB_NODE_EXCEPTIONS = {"66002976": "8100417", "66007138": "8101529"}
+# The same train's STA calls at IDs that STA's ticket-code station list does not contain;
+# added with the STA name the train itself carries.
+REVIEWED_RFI_NODE_EXTRAS = {
+    "66002210": ("S02226", "Bolzano Sud - Fiera"),  # ÖBB 8301251, 22:07/22:08
+    "66000811": ("S02225", "Ponte d'Adige"),  # ÖBB 8330811 (alias reviewed in the API), 22:14/22:15
+    "66000301": ("S02217", "Merano Maia Bassa"),  # ÖBB 8300501 U×8302217, 22:39/22:40
+}
+
+
 def classify_rows(rows, rfi_nodes, oebb_nodes):
     """Keep Vinschgau native; map all other proven STA IDs to RFI/ÖBB."""
     native, mapped, unmapped = [], [], []
     for row in rows:
         if row["ticket_code"] in VINSCHGAU_STA_TICKET_CODES:
             native.append(row)
+            continue
+        reviewed_oebb = REVIEWED_OEBB_NODE_EXCEPTIONS.get(row["id"])
+        if reviewed_oebb is not None:
+            hits = [node for node in oebb_nodes if str(node.get("id")) == reviewed_oebb]
+            if len(hits) != 1:
+                raise ValueError(f"Reviewed STA station {row['id']} needs exactly one ÖBB node {reviewed_oebb}.")
+            mapped.append((row, "oebb", hits[0]))
+            continue
+        reviewed = REVIEWED_RFI_NODE_EXCEPTIONS.get(row["id"])
+        if reviewed is not None:
+            hits = [node for node in rfi_nodes
+                    if str(node.get("tags", {}).get("viaggiatreno_station_id")) == reviewed]
+            if len(hits) != 1:
+                raise ValueError(f"Reviewed STA station {row['id']} needs exactly one RFI node {reviewed}.")
+            mapped.append((row, "rfi", hits[0]))
             continue
         rfi = _unique_existing_node(row, rfi_nodes)
         oebb = _unique_existing_node(row, oebb_nodes)
@@ -504,6 +551,21 @@ def classify_rows(rows, rfi_nodes, oebb_nodes):
         else:
             unmapped.append(row)
     return native, mapped, unmapped
+
+
+def reviewed_extra_mappings(rows, rfi_nodes, extras=None):
+    """Reviewed STA IDs absent from the ticket-code list, mapped by exact RFI ID."""
+    present = {row["id"] for row in rows}
+    out = []
+    for sta_id, (vt, name) in (REVIEWED_RFI_NODE_EXTRAS if extras is None else extras).items():
+        if sta_id in present:
+            raise ValueError(f"STA station {sta_id} is now listed; move it to the reviewed exceptions.")
+        hits = [node for node in rfi_nodes
+                if str(node.get("tags", {}).get("viaggiatreno_station_id")) == vt]
+        if len(hits) != 1:
+            raise ValueError(f"Reviewed STA station {sta_id} needs exactly one RFI node {vt}.")
+        out.append(({"id": sta_id, "name": name}, "rfi", hits[0]))
+    return out
 
 
 def _augment_nodes(nodes, mappings, provider):
@@ -534,6 +596,7 @@ def write_nodes(rows: list[dict[str, str]]) -> tuple[Path, Path, Path, dict[str,
     """
     rfi_nodes, oebb_nodes = _read_nodes(RFI_NODES), _read_nodes(OEBB_NODES)
     native, mapped, unmapped = classify_rows(rows, rfi_nodes, oebb_nodes)
+    mapped.extend(reviewed_extra_mappings(rows, rfi_nodes))
 
     expected_native = VINSCHGAU_STA_TICKET_CODES
     present_native = {row["ticket_code"] for row in native}
