@@ -431,7 +431,7 @@
 {"type":"node","id":"TOI","lat":62.996029,"lon":27.723588,"tags":{"name":"Toivala","uic":412,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
 {"type":"node","id":"TOL","lat":60.118558,"lon":24.472724,"tags":{"name":"Tolsa","uic":830,"station_type":"STOPPING_POINT","operator":"Fintraffic"},"category":"finland_all"}
 {"type":"node","id":"TOM","lat":60.906703,"lon":25.492176,"tags":{"name":"Tommola","uic":1280,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
-{"type":"node","id":"TOR","lat":65.845637,"lon":24.163523,"tags":{"name":"Tornio","uic":351,"station_type":"STATION","operator":"Fintraffic"},"category":"finland_all"}
+{"type":"node","id":"TOR","lat":65.845637,"lon":24.163523,"tags":{"name":"Tornio asema","uic":351,"station_type":"STATION","operator":"Fintraffic"},"category":"finland_all"}
 {"type":"node","id":"TPE","lat":61.498236,"lon":23.773454,"tags":{"name":"Tampere asema","uic":160,"station_type":"STATION","operator":"Fintraffic"},"category":"finland_all"}
 {"type":"node","id":"TPET","lat":61.469888,"lon":23.763974,"tags":{"name":"Tampere tavara","uic":1273,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
 {"type":"node","id":"TPV","lat":62.523103,"lon":30.558938,"tags":{"name":"Tuupovaara","uic":458,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
@@ -507,3 +507,5 @@
 {"type":"node","id":"ÄHT","lat":62.553265,"lon":24.064036,"tags":{"name":"Ähtäri","uic":265,"station_type":"STATION","operator":"Fintraffic"},"category":"finland_all"}
 {"type":"node","id":"ÄKI","lat":62.596862,"lon":25.747629,"tags":{"name":"Äänekoski","uic":252,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
 {"type":"node","id":"ÄS","lat":61.296677,"lon":22.706473,"tags":{"name":"Äetsä","uic":174,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
+{"type":"node","id":"ATM","lat":60.877317,"lon":26.855274,"tags":{"name":"Kouvola Aitomäki","uic":1375,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
+{"type":"node","id":"TRT","lat":65.837995,"lon":24.166837,"tags":{"name":"Tornio tavara","uic":1373,"station_type":"STATION","operator":"Fintraffic","station_status":"no_current_passenger_traffic"},"category":"finland_all"}
