@@ -60,7 +60,8 @@ def known_ids(nodes_dir=ROOT / "nodes"):
 def build_lookup(rows, revision, field, owned_ids=frozenset(), known=None):
     category, country, _, _ = PROVIDERS[field]
     others = tuple(name for name in LINK_TAGS if name != field)
-    index = unique_station_rows(rows, country=country, key=field, id_fields=("uic", *others), foreign=True)
+    index = unique_station_rows(rows, country=country, key=field, id_fields=("uic", *others), foreign=True,
+                                rail_cities=True)
     out = []
     for native_id, row in sorted(index.items()):
         # Skip IDs a playable node already owns or already carries as a tag.

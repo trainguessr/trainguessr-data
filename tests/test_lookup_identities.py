@@ -75,3 +75,22 @@ def test_lookup_support_includes_native_foreign_points_but_not_derived_outputs(t
     assert 'orphan' not in known[1]
     candidate = row(country='LU', uic='8200100', db_id='8200100', obb_id='8200100')
     assert [item['id'] for item in build_lookup([candidate], 'rev', 'db_id', known=known)] == ['8200100']
+
+
+def test_lookup_admits_a_city_row_that_is_the_railway_station():
+    # Trainline 2026: Brig is one city row (UIC = DB ID 8501609) above two bus stops;
+    # Mulhouse's city row carries a city UIC that is not its DB ID.
+    brig = row(id="17537", country="CH", name="Brig", is_city="t", uic="8501609", db_id="8501609",
+               obb_id="8501609")
+    bus = row(id="28991", country="CH", name="Brig Bahnhofplatz", uic="", db_id="8515296",
+              obb_id="8515296", parent_station_id="17537")
+    mulhouse = row(id="5", country="FR", name="Mulhouse", is_city="t", uic="8718206", db_id="8700031",
+                   obb_id="")
+    known = ({"8501609", "8718206"}, set(), {"db_station_id": set()})
+    out = build_lookup([brig, bus, mulhouse], "rev", "db_id", known=known)
+    assert [item["id"] for item in out] == ["8501609"]
+    # A city whose child is a railway station (has a UIC) is a city, not a station.
+    child = row(id="6", country="CH", name="Brig Rail", uic="8501610", db_id="8501610",
+                obb_id="8501610", parent_station_id="17537")
+    assert [item["id"] for item in build_lookup([brig, child], "rev", "db_id", known=known)] == []
+    assert unique_station_rows([brig], country="DE", key="db_id", id_fields=("uic",), foreign=True) == {}

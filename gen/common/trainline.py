@@ -33,19 +33,32 @@ ID_PATTERNS = {"trenitalia_rtvt_id": r"S\d{5}", "renfe_id": r"\d{5}", "atoc_id":
 
 
 def unique_station_rows(rows, *, country: str, key: str, id_fields: tuple[str, ...],
-                        foreign: bool = False) -> dict[str, dict]:
+                        foreign: bool = False, rail_cities: bool = False) -> dict[str, dict]:
     """Index real station rows by ``key`` when the key and all IDs are unique.
 
     ``foreign`` selects rows outside ``country`` instead of inside it.
+    ``rail_cities`` also admits a city row that is itself the railway station:
+    Trainline publishes Brig, Spiez, Thun and Olten as one city row whose UIC
+    and ``key`` are the same code, with only bus stops below it (no child UIC).
     """
     def valid(field, value):
         return re.fullmatch(ID_PATTERNS.get(field, r"\d{7}"), value) is not None
+
+    rows = list(rows)
+    rail_parents = {str(row.get("parent_station_id")) for row in rows
+                    if row.get("parent_station_id") and row.get("uic")} if rail_cities else set()
+
+    def station_row(row, value):
+        if row.get("is_city") == "f":
+            return True
+        return (rail_cities and row.get("is_city") == "t" and row.get("uic") == value
+                and str(row.get("id")) not in rail_parents)
 
     candidates = defaultdict(list)
     seen = defaultdict(set)
     for row in rows:
         value = str(row.get(key) or "").strip()
-        if ((row.get("country") == country) == foreign or row.get("is_city") != "f" or row.get("same_as")
+        if ((row.get("country") == country) == foreign or not station_row(row, value) or row.get("same_as")
                 or not valid(key, value) or not str(row.get("id") or "").isdigit()):
             continue
         if any(row.get(field) and not valid(field, row[field]) for field in id_fields):
