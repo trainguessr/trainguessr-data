@@ -47,4 +47,6 @@ One-time research tools: `python3 -m gen.bootstrap --help`.
 
 Trainline-derived DB/ÖBB/RFI foreign lookups can link to playable nodes or to
 independently generated foreign lookup identities. Their own generated files
-are excluded as evidence, so these outputs cannot confirm each other.
+are excluded as evidence, so these outputs cannot confirm each other. A DB
+station's own `provider_place_ids` (such as München Hbf Gleis 27-36, 8098261)
+count as DB evidence for that ID.

@@ -94,3 +94,23 @@ def test_lookup_admits_a_city_row_that_is_the_railway_station():
                 obb_id="8501610", parent_station_id="17537")
     assert [item["id"] for item in build_lookup([brig, child], "rev", "db_id", known=known)] == []
     assert unique_station_rows([brig], country="DE", key="db_id", id_fields=("uic",), foreign=True) == {}
+
+
+def test_db_board_places_support_the_oebb_lookup_of_a_station_part(tmp_path):
+    # ECE 194 München Hbf Gl.27-36, 2026-12-08: DB lists 8098261 among München Hbf's
+    # provider_place_ids; Trainline publishes it with ÖBB 8098261 and UIC 8020348.
+    import json
+    from countries.lookup.generate import known_ids
+    nodes = tmp_path / 'nodes'
+    nodes.mkdir()
+    (tmp_path / 'lookup').mkdir()
+    hbf = {'id': 8000261, 'category': 'germany_all',
+           'tags': {'uic_ref': '8020347', 'provider_place_ids': ['8000261', '8098261']}}
+    (nodes / 'nodes-germany.json').write_text(json.dumps(hbf) + '\n')
+    known = known_ids(nodes)
+    part = row(id='16777', name='München Hbf Gleis 27-36', uic='8020348', db_id='8098261', obb_id='8098261')
+    out = build_lookup([part], 'rev', 'obb_id', known=known)
+    assert [(item['id'], item['tags']['uic_ref'], item['tags']['db_station_id']) for item in out] == [
+        ('8098261', '8020348', '8098261')]
+    stranger = row(id='1', name='Elsewhere', uic='8099999', db_id='8099998', obb_id='8099998')
+    assert build_lookup([stranger], 'rev', 'obb_id', known=known) == []

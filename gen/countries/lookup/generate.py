@@ -49,6 +49,10 @@ def known_ids(nodes_dir=ROOT / "nodes"):
                         tagged[tag].add(str(tags[tag]))
             if row.get("category") in OWN_ID_CATEGORIES:
                 links.add(str(row["id"]))
+            # DB's own station data lists the board places of a station (München Hbf:
+            # 8098261 "Gleis 27-36"); that independently confirms those DB IDs.
+            if row.get("category") == "germany_all":
+                links.update(str(value) for value in tags.get("provider_place_ids") or () if value)
             # These providers' own IDs are UIC codes (France adds a check digit).
             if row.get("category") == "switzerland_all":
                 uics.add(str(row["id"]))
